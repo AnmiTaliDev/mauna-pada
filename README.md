@@ -20,6 +20,7 @@ Engine and its tests:
 
 ```sh
 meson setup engine/build engine
+meson compile -C engine/build
 meson test -C engine/build
 ```
 
