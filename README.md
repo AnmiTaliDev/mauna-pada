@@ -57,6 +57,8 @@ An empty query lists all entries in the Unicode root collation order.
 
 ## Window
 
+On Linux the system window frame is off and the toolbar is also the title bar. Dragging the title moves the window, a double click maximizes it, the edges and corners resize it. Closing the window with unsaved changes asks to save, discard or cancel. The window operations go through the `mauna_pada/window` method channel in `app/linux/runner/window_channel.cc`.
+
 Dictionary and entry actions are in the `File` menu. Without an open dictionary the start screen offers to create or open one.
 
 ## Dictionary file

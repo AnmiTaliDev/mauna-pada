@@ -7,6 +7,8 @@ import 'package:mauna/mauna.dart';
 import '../engine/bindings.dart';
 import '../engine/dictionary.dart';
 import '../engine/models.dart';
+import '../window/title_bar.dart';
+import '../window/window_controls.dart';
 import 'dialogs.dart';
 import 'entry_draft.dart';
 import 'entry_form.dart';
@@ -304,17 +306,10 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Widget _toolbar() {
-    final MaunaThemeData theme = MaunaThemeData.of(context);
     return MaunaToolbar(
       leading: <Widget>[ToolbarMenu(label: 'File', entries: _fileEntries)],
-      center: Center(
-        child: Text(
-          _windowTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.uiStyle.copyWith(fontWeight: FontWeight.w600),
-        ),
-      ),
+      center: WindowTitle(title: _windowTitle),
+      trailing: <Widget>[if (WindowControls.available) ...windowButtons()],
     );
   }
 
@@ -422,7 +417,12 @@ class _MainScreenState extends State<MainScreen> {
       child: Focus(
         focusNode: _screenFocus,
         autofocus: true,
-        child: _body(theme),
+        child: Stack(
+          children: <Widget>[
+            _body(theme),
+            if (WindowControls.available) const ResizeHandles(),
+          ],
+        ),
       ),
     );
   }

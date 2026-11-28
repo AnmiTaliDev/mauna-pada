@@ -69,6 +69,24 @@ void main() {
     await press(tester, 'New dictionary');
   }
 
+  List<String> recordWindowCalls(WidgetTester tester) {
+    const MethodChannel channel = MethodChannel('mauna_pada/window');
+    final List<String> calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      MethodCall call,
+    ) async {
+      calls.add(call.method);
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    return calls;
+  }
+
   List<Entry> stored() {
     final Dictionary dictionary = Dictionary.open(bindings, path);
     final List<Entry> entries = dictionary
@@ -212,6 +230,32 @@ void main() {
     await press(tester, 'Save entry');
 
     expect(stored().single.lemma, 'from menu');
+  });
+
+  testWidgets('the title bar controls the window', (WidgetTester tester) async {
+    final List<String> calls = recordWindowCalls(tester);
+    await start(tester);
+
+    await tester.tap(find.bySemanticsLabel('Minimize'));
+    await tester.tap(find.bySemanticsLabel('Maximize'));
+    await tester.tap(find.bySemanticsLabel('Close window'));
+    await tester.drag(
+      find.byKey(const ValueKey<String>('title-drag-area')),
+      const Offset(40, 0),
+    );
+    await tester.drag(
+      find.byKey(const ValueKey<String>('resize-southEast')),
+      const Offset(20, 20),
+    );
+    await tester.pumpAndSettle();
+
+    expect(calls, <String>[
+      'minimize',
+      'toggleMaximize',
+      'close',
+      'startMove',
+      'startResize',
+    ]);
   });
 
   testWidgets('deleting asks first', (WidgetTester tester) async {
