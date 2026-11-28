@@ -12,6 +12,8 @@ import 'entry_draft.dart';
 import 'entry_form.dart';
 import 'entry_list.dart';
 import 'file_picker.dart';
+import 'toolbar_menu.dart';
+import 'welcome_view.dart';
 
 const double _listWidth = 260;
 
@@ -274,42 +276,45 @@ class _MainScreenState extends State<MainScreen> {
     const SingleActivator(LogicalKeyboardKey.keyF, control: true): _focusSearch,
   };
 
+  List<MenuEntry> get _fileEntries => <MenuEntry>[
+    MenuEntry(
+      'New dictionary',
+      () => _chooseDictionary(create: true),
+      shortcut: 'Ctrl+Shift+N',
+    ),
+    MenuEntry(
+      'Open dictionary',
+      () => _chooseDictionary(create: false),
+      shortcut: 'Ctrl+O',
+    ),
+    if (_dictionary != null) ...<MenuEntry>[
+      const MenuEntry.separator(),
+      MenuEntry('New entry', _newEntry, shortcut: 'Ctrl+N'),
+      if (_dirty) MenuEntry('Save entry', _saveRequested, shortcut: 'Ctrl+S'),
+    ],
+  ];
+
+  String get _windowTitle {
+    final Dictionary? dictionary = _dictionary;
+    if (dictionary == null) {
+      return 'Mauna Pada';
+    }
+    final String name = dictionary.path.split('/').last;
+    return _dirty ? '$name •' : name;
+  }
+
   Widget _toolbar() {
     final MaunaThemeData theme = MaunaThemeData.of(context);
-    final Dictionary? dictionary = _dictionary;
-    final String name = dictionary == null
-        ? 'Mauna Pada'
-        : dictionary.path.split('/').last;
     return MaunaToolbar(
-      leading: <Widget>[
-        MaunaToolbarButton(
-          label: 'New dictionary',
-          onPressed: () => _chooseDictionary(create: true),
-        ),
-        MaunaToolbarButton(
-          label: 'Open',
-          onPressed: () => _chooseDictionary(create: false),
-        ),
-      ],
+      leading: <Widget>[ToolbarMenu(label: 'File', entries: _fileEntries)],
       center: Center(
         child: Text(
-          _dirty ? '$name •' : name,
+          _windowTitle,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: theme.uiStyle.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
-      trailing: <Widget>[
-        MaunaToolbarButton(
-          label: 'New entry',
-          onPressed: dictionary == null ? null : _newEntry,
-        ),
-        MaunaToolbarButton(
-          label: 'Save',
-          accent: _dirty,
-          onPressed: _dirty ? _saveRequested : null,
-        ),
-      ],
     );
   }
 
@@ -332,25 +337,33 @@ class _MainScreenState extends State<MainScreen> {
         children: <Widget>[
           Padding(
             padding: EdgeInsets.all(theme.spacing.sm),
-            child: CallbackShortcuts(
-              bindings: <ShortcutActivator, VoidCallback>{
-                const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-                    _step(1),
-                const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-                    _step(-1),
-              },
-              child: MaunaTextField(
-                key: const ValueKey<String>('search'),
-                controller: _query,
-                focusNode: _queryFocus,
-                placeholder: 'Search',
-                onChanged: (String _) => _refresh(),
-                onSubmitted: (String _) {
-                  if (_hits.isNotEmpty) {
-                    _select(_hits.first.entryId);
-                  }
-                },
-              ),
+            child: Row(
+              spacing: theme.spacing.sm,
+              children: <Widget>[
+                Expanded(
+                  child: CallbackShortcuts(
+                    bindings: <ShortcutActivator, VoidCallback>{
+                      const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                          _step(1),
+                      const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                          _step(-1),
+                    },
+                    child: MaunaTextField(
+                      key: const ValueKey<String>('search'),
+                      controller: _query,
+                      focusNode: _queryFocus,
+                      placeholder: 'Search',
+                      onChanged: (String _) => _refresh(),
+                      onSubmitted: (String _) {
+                        if (_hits.isNotEmpty) {
+                          _select(_hits.first.entryId);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+                MaunaButton(label: 'New entry', onPressed: _newEntry),
+              ],
             ),
           ),
           Expanded(
@@ -368,12 +381,16 @@ class _MainScreenState extends State<MainScreen> {
   Widget _content() {
     final MaunaThemeData theme = MaunaThemeData.of(context);
     final EntryDraft? draft = _draft;
+    if (_dictionary == null) {
+      return WelcomeView(
+        onNewDictionary: () => _chooseDictionary(create: true),
+        onOpenDictionary: () => _chooseDictionary(create: false),
+      );
+    }
     if (draft == null) {
       return Center(
         child: Text(
-          _dictionary == null
-              ? 'Create or open a dictionary.'
-              : 'Select an entry or create a new one.',
+          'Select an entry or create a new one.',
           style: theme.captionStyle,
         ),
       );
@@ -405,26 +422,30 @@ class _MainScreenState extends State<MainScreen> {
       child: Focus(
         focusNode: _screenFocus,
         autofocus: true,
-        child: ColoredBox(
-          color: theme.bgCanvas,
-          child: Column(
-            children: <Widget>[
-              _toolbar(),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    if (_dictionary != null) _searchPane(),
-                    Expanded(child: _content()),
-                  ],
-                ),
-              ),
-              MaunaStatusBar(
-                leading: <String>[if (_dictionary != null) _countLabel],
-              ),
-            ],
+        child: _body(theme),
+      ),
+    );
+  }
+
+  Widget _body(MaunaThemeData theme) {
+    return ColoredBox(
+      color: theme.bgCanvas,
+      child: Column(
+        children: <Widget>[
+          _toolbar(),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (_dictionary != null) _searchPane(),
+                Expanded(child: _content()),
+              ],
+            ),
           ),
-        ),
+          MaunaStatusBar(
+            leading: <String>[if (_dictionary != null) _countLabel],
+          ),
+        ],
       ),
     );
   }

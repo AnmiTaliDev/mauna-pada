@@ -179,6 +179,41 @@ void main() {
     expect(stored().single.lemma, 'draft');
   });
 
+  testWidgets('the start screen offers to create or open a dictionary', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      PadaApp(bindings: bindings, picker: FixedPicker(path)),
+    );
+    expect(find.text('Get started with Mauna Pada'), findsOneWidget);
+    expect(find.text('Open dictionary'), findsOneWidget);
+    expect(find.text('New entry'), findsNothing);
+
+    await press(tester, 'New dictionary');
+    expect(find.text('Get started with Mauna Pada'), findsNothing);
+    expect(find.text('Open dictionary'), findsNothing);
+    expect(find.text('New dictionary'), findsNothing);
+  });
+
+  testWidgets('the File menu holds the dictionary and entry actions', (
+    WidgetTester tester,
+  ) async {
+    await start(tester);
+    await press(tester, 'File');
+    expect(find.text('New dictionary'), findsOneWidget);
+    expect(find.text('Open dictionary'), findsOneWidget);
+    expect(find.text('Save entry'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    await press(tester, 'New entry');
+    await enter(tester, field('Lemma'), 'from menu');
+    await press(tester, 'File');
+    await press(tester, 'Save entry');
+
+    expect(stored().single.lemma, 'from menu');
+  });
+
   testWidgets('deleting asks first', (WidgetTester tester) async {
     await start(tester);
     await press(tester, 'New entry');

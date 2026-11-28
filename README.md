@@ -55,6 +55,10 @@ A query shorter than 3 characters has no fuzzy matches. Queries of 3 to 5 charac
 
 An empty query lists all entries in the Unicode root collation order.
 
+## Window
+
+Dictionary and entry actions are in the `File` menu. Without an open dictionary the start screen offers to create or open one.
+
 ## Dictionary file
 
 A `.pada` file is an SQLite database. All text is UTF-8 in Normalization Form C. Audio is stored inside the file, so a dictionary can be copied as a single file. WAV, MP3 and FLAC files up to 32 MiB can be attached. Audio that no entry uses is removed when the dictionary is closed.
